@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Xem thử kiểu tóc, màu đồ (người Mixamo)</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; background: #10182b; color: #e8ecf5; padding: 16px; margin: 0; }
+    h1 { font-size: 17px; margin: 0 0 6px; }
+    #log { white-space: pre-wrap; opacity: .8; }
+    canvas { display: block; margin-top: 10px; border-radius: 8px; max-width: 100%; }
+  </style>
+</head>
+<body>
+  <h1>Xem thử kiểu tóc (?mode=hair) / màu đồ (?mode=color)</h1>
+  <p>Chỉ dùng khi chạy <code>npm run dev</code>: kiểm tra tóc mượn từ nhân vật khác có khớp đầu không trước khi thêm vào màn tạo nhân vật.</p>
+  <div id="log">Đang nạp…</div>
+  <canvas id="view"></canvas>
+  <script type="module" src="/src/tools/people-style.js"></script>
+</body>
+</html>

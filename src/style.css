@@ -221,6 +221,25 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #tutorial .tut-skip { border: 0; background: none; color: #6a7388; padding-left: 0; }
 #tutorial button[hidden] { display: none; }
 
+/* màn chọn chế độ chơi */
+.mode-menu { position: fixed; inset: 0; z-index: 55; display: grid; place-items: center; padding: 16px; overflow: auto; background: radial-gradient(circle at 50% 35%, #1d3a66, #0b1426); }
+.mm-inner { width: min(860px, 100%); text-align: center; }
+.mm-logo { font-weight: 800; font-size: 40px; letter-spacing: 2px; }
+.mm-logo span { color: var(--gold); }
+.mm-sub { color: var(--muted); margin: 6px 0 22px; }
+.mm-cards { display: grid; grid-template-columns: 1fr 1.25fr; gap: 16px; text-align: left; }
+.mm-card { position: relative; display: grid; align-content: start; justify-items: start; text-align: left; gap: 8px; padding: 22px; border-radius: 20px; border: 1px solid var(--panel-line); background: var(--panel); color: var(--text); }
+button.mm-card:hover { border-color: var(--gold); }
+.mm-card.life { background: linear-gradient(160deg, rgba(255,179,122,.25), rgba(255,126,182,.22) 50%, rgba(22,34,64,.9)); border-color: rgba(255,126,182,.5); }
+.mm-ic { font-size: 36px; }
+.mm-card b { font-size: 22px; }
+.mm-card small { color: var(--muted); font-size: 14px; line-height: 1.5; }
+.mm-tag { position: absolute; top: 16px; right: 16px; background: #ff7eb6; color: #3a1028; font-weight: 800; font-size: 12px; padding: 3px 10px; border-radius: 10px; }
+.mm-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.mm-actions button { padding: 11px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.08); color: #fff; font-weight: 700; }
+.mm-actions button.primary { background: #ff7eb6; color: #3a1028; border: 0; }
+@media (max-width: 700px) { .mm-cards { grid-template-columns: 1fr; } .mm-logo { font-size: 30px; } }
+
 /* nhiệm vụ phụ trong album; nút "Ăn thử" */
 .side-sum { margin-top: 14px; padding-top: 10px; border-top: 1px solid #ddd5c6; }
 .side-sum h3 { margin: 0 0 6px; font-size: 16px; }

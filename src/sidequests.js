@@ -134,6 +134,7 @@ export function createSideQuests({ scene, grid, player, ui, audio }) {
         const km = Math.hypot(trip.to.pos[0] - trip.start[0], trip.to.pos[1] - trip.start[1]) / 1000;
         const pay = Math.round((15 + km * 8) * 1000 / 1000) * 1000;
         save.trips++; save.money += pay; persist();
+        ui.onEarn?.(pay); // chế độ Ở Lại Quy Nhơn: cộng vào ví
         track('ride', { to: trip.to.id, n: save.trips });
         ui.toast(`💵 Khách: "${pick(THANKS)}" +${pay.toLocaleString('vi-VN')}đ · Đã chạy ${save.trips} chuyến`, 5500);
         audio?.sfx?.('piece');
@@ -159,6 +160,7 @@ export function createSideQuests({ scene, grid, player, ui, audio }) {
     $('modal-body').innerHTML = `<p>${f.text}</p><p class="ok">${first ? `Đã ghi vào Sổ ẩm thực (${save.foods.length}/${FOODS.length}).` : 'Món này đã có trong Sổ ẩm thực.'}</p>` +
       (save.foods.length === FOODS.length && first ? '<p class="ok">🎉 Bạn đã nếm đủ 5 món đặc sản!</p>' : '');
     audio?.sfx?.(first ? 'piece' : 'found');
+    ui.onEat?.(f); // chế độ Ở Lại Quy Nhơn: trả tiền, hồi năng lượng
   }
 
   // ảnh hoàng hôn: chiều tà (mặt trời thấp, chưa tối hẳn) và có mặt nước trong vòng ~150 m

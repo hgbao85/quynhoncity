@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Chuyển người Mixamo sang GLB</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; background: #10182b; color: #e8ecf5; padding: 20px; }
+    h1 { font-size: 18px; }
+    #log { white-space: pre-wrap; background: #0a1020; padding: 12px; border-radius: 8px; max-width: 900px; }
+    canvas { width: 320px; height: 420px; border-radius: 8px; background: #e9dcc3; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Chuyển FBX (public/models/people/raw) → GLB (.cache/people-glb)</h1>
+  <p>Chỉ dùng khi chạy <code>npm run dev</code>. Xong thì chạy <code>npm run people-compress</code>.</p>
+  <div id="log">Đang chuẩn bị…</div>
+  <canvas id="view"></canvas>
+  <script type="module" src="/src/tools/people-convert.js"></script>
+</body>
+</html>

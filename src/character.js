@@ -13,6 +13,16 @@ const geo = {
 };
 export const PART_GEO = geo;
 
+// Kiểu tóc, váy: chỉ dùng cho người chơi và nhân vật có tên (đám đông không có, nên không ảnh hưởng InstancedMesh)
+const extraGeo = {
+  long: new THREE.CapsuleGeometry(0.115, 0.22, 4, 10).scale(1.15, 1, 0.55),
+  pony: new THREE.CapsuleGeometry(0.05, 0.2, 3, 8),
+  bun: new THREE.SphereGeometry(0.075, 12, 10),
+  fringe: new THREE.BoxGeometry(0.22, 0.06, 0.05),
+  skirt: new THREE.CylinderGeometry(0.2, 0.29, 0.42, 14, 1, true),
+};
+export const HAIR_STYLES = { short: 'Tóc ngắn', long: 'Tóc dài', pony: 'Đuôi ngựa', bun: 'Búi tó' };
+
 const matCache = new Map();
 const mat = (c, opts = {}) => {
   const key = c + JSON.stringify(opts);
@@ -22,8 +32,10 @@ const mat = (c, opts = {}) => {
 
 export function createPerson({
   shirt = '#2f7f86', pants = '#3a4a64', skin = '#d9a77f', hair = '#1d1a18', shoes = '#2b2b2b',
-  backpack = null, height = 1.7, material = null, shadow = true,
+  backpack = null, height = 1.7, material = null, shadow = true, hairStyle = 'short', skirt = false,
 } = {}) {
+  const skirtColor = pants;
+  if (skirt) pants = skin; // mặc váy: chân để trần, váy dùng màu quần đã chọn
   const M = (c) => material || mat(c);
   const root = new THREE.Group();
   const body = new THREE.Group();
@@ -45,6 +57,12 @@ export function createPerson({
   const legL = mk(geo.leg, pants, -0.1, 0.02, 'legL'), legR = mk(geo.leg, pants, 0.1, 0.02, 'legR');
   legL.add(meshes.shoeL = new THREE.Mesh(geo.shoe, M(shoes))); legR.add(meshes.shoeR = new THREE.Mesh(geo.shoe, M(shoes)));
   if (backpack) { const b = new THREE.Mesh(geo.pack, M(backpack)); b.position.set(0, 0.4, -0.25); hips.add(b); meshes.pack = b; }
+  // kiểu tóc thêm (sau gáy / đỉnh đầu)
+  if (hairStyle === 'long') { const h = new THREE.Mesh(extraGeo.long, M(hair)); h.position.set(0, 0.64, -0.075); h.rotation.x = 0.08; hips.add(h); }
+  if (hairStyle === 'pony') { const h = new THREE.Mesh(extraGeo.pony, M(hair)); h.position.set(0, 0.7, -0.17); h.rotation.x = 0.45; hips.add(h); }
+  if (hairStyle === 'bun') { const h = new THREE.Mesh(extraGeo.bun, M(hair)); h.position.set(0, 0.92, -0.07); hips.add(h); }
+  if (hairStyle !== 'short') { const f = new THREE.Mesh(extraGeo.fringe, M(hair)); f.position.set(0, 0.86, 0.1); f.rotation.x = -0.35; hips.add(f); }
+  if (skirt) { const sk = new THREE.Mesh(extraGeo.skirt, M(skirtColor, { side: THREE.DoubleSide })); sk.position.y = -0.08; hips.add(sk); }
   const colors = { torso: shirt, head: skin, hair, armL: skin, armR: skin, sleeveL: shirt, sleeveR: shirt, legL: pants, legR: pants, shoeL: shoes, shoeR: shoes, pack: backpack };
 
   if (shadow) root.traverse((o) => { if (o.isMesh) o.castShadow = true; });

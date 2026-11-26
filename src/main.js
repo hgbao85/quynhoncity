@@ -34,8 +34,10 @@ import { zoneAt } from './world/zones-config.js';
 import { track } from './stats.js';
 import { QUESTS } from './quests-data.js';
 import { createWeather, testWeatherCode } from './world/weather.js';
+import { chooseMode } from './modemenu.js';
 
 const $ = (id) => document.getElementById(id);
+let life = null; // chế độ "Ở Lại Quy Nhơn" (src/life/), chỉ nạp khi người chơi chọn
 // điện thoại/máy tính bảng: con trỏ thô, hoặc có cảm ứng mà màn hình nhỏ (một số trình duyệt Android
 // báo sai pointer khi bật chế độ máy tính)
 const isTouch = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 900);
@@ -230,32 +232,37 @@ async function start() {
   // ---- bản đồ lớn và dịch chuyển nhanh ----
   const tutorial = createTutorial({ isTouch, total: QUESTS.length });
   let travelling = false;
+  // dịch chuyển tới một chỗ: { pos: [x, z], name, zone, id }; silent: không hiện màn chờ, không báo
+  async function travelTo(pl, silent = false) {
+    if (travelling) return;
+    travelling = true;
+    if (!silent) {
+      $('travel').hidden = false;
+      $('travel').querySelector('.sub').textContent = pl.name ? `Đang tới ${pl.name}…` : 'Đang di chuyển…';
+    }
+    try {
+      // khu riêng (Kỳ Co, Eo Gió): tải địa hình và cảnh của khu trước khi đặt người chơi xuống
+      if (pl.zone) { await zones.load(pl.zone); quest.refreshHeights(); }
+      const p = player.state.pos;
+      p.set(pl.pos[0], 0, pl.pos[1]);
+      await city.tiles.loadAround(p, 500);
+      for (let r = 1; r < 150 && !city.grid.walkable(p.x, p.z); r += 1) {
+        const a = r * 2.4; p.set(pl.pos[0] + Math.cos(a) * r * 0.5, 0, pl.pos[1] + Math.sin(a) * r * 0.5);
+      }
+      p.y = groundHeight(p.x, p.z);
+      camera.position.set(p.x, p.y + 6, p.z + 12);
+      crowd.relocate?.(p);
+      if (pl.name && !silent) ui.toast(`📍 ${pl.name}`, 3000);
+      if (pl.id) track('travel', { to: pl.id });
+    } finally {
+      $('travel').hidden = true;
+      travelling = false;
+    }
+  }
   createBigMap(data, {
     getPlayer: () => ({ x: player.state.pos.x, z: player.state.pos.z, facing: player.state.facing }),
     getProgress: () => quest.progress(),
-    onTravel: async (pl) => {
-      if (travelling) return;
-      travelling = true;
-      $('travel').hidden = false;
-      $('travel').querySelector('.sub').textContent = `Đang tới ${pl.name}…`;
-      try {
-        // khu riêng (Kỳ Co, Eo Gió): tải địa hình và cảnh của khu trước khi đặt người chơi xuống
-        if (pl.zone) { await zones.load(pl.zone); quest.refreshHeights(); }
-        const p = player.state.pos;
-        p.set(pl.pos[0], 0, pl.pos[1]);
-        await city.tiles.loadAround(p, 500);
-        for (let r = 1; r < 150 && !city.grid.walkable(p.x, p.z); r += 1) {
-          const a = r * 2.4; p.set(pl.pos[0] + Math.cos(a) * r * 0.5, 0, pl.pos[1] + Math.sin(a) * r * 0.5);
-        }
-        camera.position.set(p.x, p.y + 6, p.z + 12);
-        crowd.relocate?.(p);
-        ui.toast(`📍 ${pl.name}`, 3000);
-        track('travel', { to: pl.id });
-      } finally {
-        $('travel').hidden = true;
-        travelling = false;
-      }
-    },
+    onTravel: (pl) => travelTo(pl),
   });
 
   // Ảnh lưu niệm cho album/bưu thiếp: 16:9, 640×360, cắt giữa khung hình. Khi đứng gần một địa điểm,
@@ -303,13 +310,29 @@ async function start() {
     audio.sfx('shutter');
     quest.photoTaken(player.state.pos, thumbCanvas.toDataURL('image/jpeg', 0.78));
     if (lastEnv) side.onPhoto(player.state.pos, { ...lastEnv, hours: lastH });
+    life?.onPhoto();
   };
+
+  // ---- chọn chế độ chơi: Khám phá hoặc Ở Lại Quy Nhơn ----
+  const mode = await chooseMode();
+  if (mode !== 'explore') {
+    $('loading').querySelector('.sub').textContent = 'Đang chuẩn bị cuộc sống mới ở Quy Nhơn…';
+    const { createLife } = await import('./life/index.js');
+    life = await createLife({
+      scene, player, grid: city.grid, tiles: city.tiles, ui, audio, fresh: mode === 'new',
+      travel: (pos, name, initial) => travelTo({ pos, name }, initial),
+      uiBlocked: () => !$('modal').hidden || !$('bigmap').hidden || travelling,
+    });
+    if (window.game) window.game.life = life;
+  }
+  track('mode', { mode });
 
   $('loading').style.opacity = 0;
   setTimeout(() => $('loading').remove(), 700);
   // lần đầu chơi (hoặc ?tutorial): hướng dẫn từng bước; các lần sau chỉ một dòng chào
   const welcome = () => ui.toast(`Chào mừng đến Quy Nhơn! Tìm các cột sáng vàng để khám phá ${QUESTS.length} địa điểm. Bấm 🗺️ để xem bản đồ.`, 7000);
-  if (!tutorial.done() || params.has('tutorial')) setTimeout(() => tutorial.start(() => { audio.sfx?.('piece'); }), 700);
+  if (life) setTimeout(() => life.begin(), 700);
+  else if (!tutorial.done() || params.has('tutorial')) setTimeout(() => tutorial.start(() => { audio.sfx?.('piece'); }), 700);
   else welcome();
 
   // ---- nút đồ hoạ: hiện FPS, bấm để đổi mức Cao/Thấp (tải lại trang) ----
@@ -329,9 +352,9 @@ async function start() {
     const raw = clock.getDelta();
     fpsMeter.tick(raw);
     const dt = Math.min(raw, 0.05), t = clock.elapsedTime;
-    const { d, h } = vnTime();
-    // dừng điều khiển khi đang mở bảng, bản đồ lớn hoặc đang dịch chuyển
-    if ($('modal').hidden && $('bigmap').hidden && !travelling && !tutorial.open) player.update(dt);
+    const { d, h } = life ? life.time() : vnTime();
+    // dừng điều khiển khi đang mở bảng, bản đồ lớn, đang dịch chuyển, đang hội thoại/điện thoại (chế độ Ở Lại)
+    if ($('modal').hidden && $('bigmap').hidden && !travelling && !tutorial.open && !life?.blocking()) player.update(dt);
     const pos = player.state.pos;
     const env = sky.update(d, h, pos);
     lastEnv = env; lastH = h;
@@ -348,6 +371,7 @@ async function start() {
     audio.update(dt, { seaDist: seaD, cars: traffic.countNear(pos, 80), riding: player.riding(), speed: player.state.speed, night: env.night, rain: wxs.rain, thunder: wxs.strike });
     quest.update(t, pos, env.night, dt);
     side.update(dt, pos);
+    life?.update(dt, pos, env);
     city.buildingMat.emissiveIntensity = env.night * 1.4;
     city.lampMat.emissiveIntensity = env.night * 3;
     city.shopMat.emissiveIntensity = env.night * 0.35;
@@ -376,7 +400,7 @@ async function start() {
       const hh = String(d.getUTCHours()).padStart(2, '0'), mm = String(d.getUTCMinutes()).padStart(2, '0');
       $('time').textContent = `${hh}:${mm}`;
       const month = d.getUTCMonth() + 1;
-      $('date').textContent = `${WEEK[d.getUTCDay()]} ${d.getUTCDate()}/${month} · ${month >= 9 ? 'Mùa mưa' : 'Mùa khô'}`;
+      $('date').textContent = life ? life.dateLabel() : `${WEEK[d.getUTCDay()]} ${d.getUTCDate()}/${month} · ${month >= 9 ? 'Mùa mưa' : 'Mùa khô'}`;
       $('temp').textContent = `${weather.temp}°C`;
       // thẻ địa danh: tên khu (Nhơn Lý ở Kỳ Co, Eo Gió) và địa điểm gần nhất
       {
@@ -397,7 +421,7 @@ async function start() {
       slowTime = Q.id === 'high' && t > 20 && fps < 24 ? slowTime + 0.25 : 0;
       if (!lowWarned && slowTime >= 8) { lowWarned = true; ui.toast('Máy hơi chậm — bấm nút ⚙ để chuyển sang đồ hoạ Thấp cho mượt hơn.', 7000); }
     }
-    minimap.draw(pos.x, pos.z, player.state.camYaw, player.state.facing, [...quest.markers(), ...side.markers()]);
+    minimap.draw(pos.x, pos.z, player.state.camYaw, player.state.facing, [...quest.markers(), ...side.markers(), ...(life ? life.markers() : [])]);
   });
 }
 

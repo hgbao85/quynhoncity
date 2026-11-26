@@ -1,4 +1,5 @@
 node_modules/
 dist/
 public/models/statue-raw.glb
+public/models/people/raw/
 .cache/

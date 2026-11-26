@@ -7,13 +7,14 @@ import { createPerson } from './character.js';
 import { groundHeight, blocked, toWorld, YAW } from './world/site.js';
 import { heightAt } from './world/terrain.js';
 import { scooterParts } from './vehicles.js';
+import { BUILDING } from './world/geo.js';
 
 export { groundHeight };
 
 const TGT = new THREE.Vector3(), WANT = new THREE.Vector3();
 
 export function createPlayer(scene, camera, grid, dom) {
-  const person = createPerson({ shirt: '#2f7f86', pants: '#45556e', backpack: '#6b5a44' });
+  let person = createPerson({ shirt: '#2f7f86', pants: '#45556e', backpack: '#6b5a44' });
   scene.add(person.root);
 
   const s = {
@@ -128,15 +129,19 @@ export function createPlayer(scene, camera, grid, dom) {
       // nghiêng xe theo cua, ngồi trên yên: chân co, tay vươn tới ghi đông
       s.lean += (THREE.MathUtils.clamp(-turn * s.speed * 0.035, -0.4, 0.4) - s.lean) * Math.min(1, dt * 6);
       bike.position.copy(s.pos); bike.rotation.set(0, s.facing, 0); bike.rotateZ(s.lean);
+      // người mô hình (Mixamo): dùng động tác ngồi, nâng lên ngang yên xe
+      const lift = person.model ? (person.has('sit') ? 0.42 : 0.3) : -0.02;
+      if (person.model) person.setPose('sit');
       person.animate(0, 0);
       const pr = person.parts;
       pr.legL.rotation.set(-1.45, 0, 0.12); pr.legR.rotation.set(-1.45, 0, -0.12);
       pr.armL.rotation.set(-1.15, 0, 0.2); pr.armR.rotation.set(-1.15, 0, -0.2);
       pr.hips.position.y = 0.86;
-      person.root.position.set(s.pos.x - Math.sin(s.facing) * 0.25, s.pos.y - 0.02, s.pos.z - Math.cos(s.facing) * 0.25);
+      person.root.position.set(s.pos.x - Math.sin(s.facing) * 0.25, s.pos.y + lift, s.pos.z - Math.cos(s.facing) * 0.25);
       person.root.rotation.set(0, s.facing, 0); person.root.rotateZ(s.lean);
       bikeLamp.material.emissiveIntensity = 0.3 + (document.body.dataset.night ? 2.5 : 0);
     } else {
+      if (person.model) person.setPose(null);
       s.phase += s.speed * dt * 2.6;
       person.animate(s.phase, Math.min(1, s.speed / 6.2) * (s.speed > 3.5 ? 1 : 0.75) + (s.speed > 0.2 ? 0.25 : 0));
       person.root.position.copy(s.pos);
@@ -152,11 +157,29 @@ export function createPlayer(scene, camera, grid, dom) {
     }
     const cp = s.camPitch, cy = s.camYaw;
     const dist = s.camDist + (s.riding ? 3 : 0);
-    const want = WANT.set(Math.sin(cy) * Math.cos(cp), Math.sin(cp), Math.cos(cy) * Math.cos(cp)).multiplyScalar(dist).add(tgt);
+    // camera không chui vào nhà: dò từ người chơi ra sau, gặp ô nhà (thấp hơn mái) thì kéo camera lại gần
+    let camD = dist;
+    const dx = Math.sin(cy) * Math.cos(cp), dy = Math.sin(cp), dz = Math.cos(cy) * Math.cos(cp);
+    for (let r = 1; r < dist; r += 0.5) {
+      if (tgt.y + dy * r > s.pos.y + 7) break; // đã cao hơn mái nhà thấp
+      if (grid.get(tgt.x + dx * r, tgt.z + dz * r) === BUILDING) { camD = Math.max(1.6, r - 0.8); break; }
+    }
+    s.camD = (s.camD ?? camD) + (camD - (s.camD ?? camD)) * Math.min(1, dt * (camD < (s.camD ?? camD) ? 20 : 3));
+    const want = WANT.set(dx, dy, dz).multiplyScalar(s.camD).add(tgt);
     want.y = Math.max(want.y, s.pos.y + 0.6, heightAt(want.x, want.z) + 1.2);
     camera.position.lerp(want, Math.min(1, dt * 10));
     camera.lookAt(tgt);
   }
 
-  return { state: s, update, root: person.root, bike, running: () => s.speed > 4, setRiding, riding: () => s.riding };
+  // đổi ngoại hình (chế độ Ở Lại Quy Nhơn): dựng lại người, giữ mũ bảo hiểm và trạng thái xe
+  function setLook(look) { setPerson(createPerson({ backpack: '#6b5a44', ...look })); }
+  // thay bằng một người bất kỳ có cùng giao diện (người khối hoặc mô hình Mixamo từ people3d.js)
+  function setPerson(p) {
+    scene.remove(person.root);
+    person = p;
+    scene.add(person.root);
+    person.parts.hips.add(helmet);
+  }
+
+  return { state: s, update, get root() { return person.root; }, bike, running: () => s.speed > 4, setRiding, riding: () => s.riding, setLook, setPerson, get person() { return person; } };
 }

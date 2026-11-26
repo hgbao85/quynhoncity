@@ -13,7 +13,9 @@
     "build-tiles": "node scripts/build-tiles.mjs",
     "build-data": "npm run fetch-osm && npm run fetch-buildings && npm run fetch-terrain && npm run build-tiles",
     "fetch-terrain": "node scripts/fetch-terrain.mjs",
-    "fetch-zones": "node scripts/fetch-zones.mjs"
+    "fetch-zones": "node scripts/fetch-zones.mjs",
+    "people": "node scripts/people.mjs",
+    "people-compress": "node scripts/people-compress.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^1.6.1",

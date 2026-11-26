@@ -1,0 +1,21 @@
+{
+  "characters": {
+    "dibay": "dibay.glb",
+    "khoi": "khoi.glb",
+    "loc": "loc.glb",
+    "maian": "maian.glb",
+    "player-1": "player-1.glb",
+    "player-2": "player-2.glb",
+    "player-3": "player-3.glb",
+    "player-4": "player-4.glb",
+    "tuan": "tuan.glb"
+  },
+  "clips": {
+    "guitar": "anim-guitar.fbx",
+    "idle": "anim-idle.fbx",
+    "run": "anim-run.fbx",
+    "sit": "anim-sit.fbx",
+    "talk": "anim-talk.fbx",
+    "walk": "anim-walk.fbx"
+  }
+}
